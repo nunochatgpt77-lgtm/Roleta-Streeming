@@ -1,1 +1,168 @@
 
+<!doctype html>
+<html lang="pt-PT"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Roleta de Streaming</title>
+<style>
+:root{--bg:#070b24;--panel:#121a45;--line:#2b50c8;--gold:#ffd21f;--red:#e0121f;--green:#14a83b;--txt:#fff;--dim:#aab6e8;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(circle at 50% 0,#1d2a78,var(--bg) 65%) fixed,var(--bg);color:var(--txt);font-family:system-ui,Roboto,sans-serif;min-height:100vh;padding:16px}
+main{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{text-align:center;font:italic 900 clamp(26px,5vw,44px)/1.1 system-ui,sans-serif;letter-spacing:1px;color:var(--gold);text-shadow:0 3px 0 #8a5a00,0 0 24px #ff9d0066}
+button{font:700 16px system-ui,sans-serif;color:#fff;border:0;border-radius:12px;padding:12px 18px;cursor:pointer;background:var(--panel)}
+button:disabled{opacity:.4;cursor:default}
+.plats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.plat{border:2px solid var(--line);background:var(--panel);border-radius:14px;padding:8px}
+.plat button{width:100%;border:3px solid transparent;opacity:.45}
+.plat button[aria-pressed="true"]{opacity:1;border-color:var(--gold)}
+.plat label{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;color:var(--dim);margin-top:6px}
+.plat input{background:transparent;color:var(--gold);border:0;font:700 13px system-ui;width:130px}
+.plat small{display:block;font-size:12px;color:var(--dim);text-align:center}
+.win{position:relative;height:250px;overflow:hidden;border:4px solid var(--gold);border-radius:20px;background:#000;box-shadow:0 0 34px #2b50c8aa}
+.win::before,.win::after{content:"";position:absolute;left:50%;transform:translateX(-50%);border:16px solid transparent;z-index:3}
+.win::before{top:-2px;border-top-color:var(--red)}.win::after{bottom:-2px;border-bottom-color:var(--red)}
+.strip{display:flex;height:100%;will-change:transform}
+.card{flex:0 0 190px;margin:14px 5px;border-radius:14px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;padding:14px 10px;border:2px solid #ffffff44}
+.card b{font-size:23px;font-weight:900;line-height:1.15;text-shadow:0 2px 6px #000}
+.card span{font-size:13px;font-weight:700;background:#0008;border-radius:8px;padding:4px 10px}
+.card i{font-size:44px;font-style:normal}
+#spin{font-size:26px;font-weight:900;padding:18px;background:linear-gradient(#ff3b45,#a5000c);box-shadow:0 5px 0 #600007}
+#result{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;border:2px solid var(--line);background:var(--panel);border-radius:18px;padding:18px}
+#result h2{font-size:clamp(26px,4vw,38px);color:var(--gold)}
+#result p{color:var(--dim);max-width:60ch;line-height:1.5}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#seenBtn{background:var(--green)}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;color:var(--dim)}
+#list{display:flex;flex-direction:column;gap:6px}
+#list div{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--panel);border-radius:10px;padding:6px 6px 6px 14px}
+#list button{background:var(--line);padding:8px 12px;font-size:14px}
+[hidden]{display:none!important}
+</style></head><body>
+<main>
+<h1>▶ ROLETA DE AÇÃO 👑</h1>
+<div class="plats" id="plats"></div>
+<div class="win"><div class="strip" id="strip"></div></div>
+<button id="spin">🎬 RODAR</button>
+<section id="result" hidden aria-live="polite">
+  <h2 id="rName"></h2><p id="rInfo"></p>
+  <div class="row"><button id="seenBtn">✔ Já vi</button><button id="again">🔁 Rodar outra vez</button></div>
+</section>
+<footer><span id="count"></span><button id="showSeen">Já vistas (0)</button></footer>
+<div id="list" hidden></div>
+</main>
+<script>
+const P={
+ n:{name:"Netflix",c:"#b20710",end:"2027-01-09"},
+ d:{name:"Disney+",c:"#0b4bb3",end:"2027-01-10"},
+ s:{name:"SkyShowtime",c:"#5a2ca0",end:"2027-03-04"},
+ a:{name:"Apple TV+",c:"#3a3a3c",end:"2026-12-17",cancel:true}
+};
+const S=[
+["n","The Night Agent","🕵️","Um agente do FBI apanhado numa conspiração que chega à Casa Branca."],
+["n","The Recruit","🎯","Um advogado novato da CIA mete-se em missões perigosas."],
+["n","FUBAR","💥","Arnold Schwarzenegger é um espião que descobre que a filha também é da CIA."],
+["n","Obliterated","💣","Uma equipa de elite tem de desarmar uma bomba em Las Vegas."],
+["n","La Casa de Papel","💰","Um assalto gigante com reféns, tiros e reviravoltas."],
+["n","One Piece","🏴‍☠️","Piratas em busca do tesouro, com combates a sério."],
+["n","Cobra Kai","🥋","Guerra de dojos de karaté, muitos anos depois do Karate Kid."],
+["n","Alice in Borderland","🃏","Jogos mortais numa Tóquio deserta."],
+["n","Squid Game","🦑","Jogos de criança em que perder é morrer."],
+["n","All of Us Are Dead","🧟","Alunos presos numa escola durante um surto de zombies."],
+["n","The Witcher","⚔️","Um caçador de monstros, espada em punho."],
+["n","Vikings: Valhalla","🛡️","Batalhas e invasões vikings."],
+["n","Warrior Nun","✝️","Uma ordem de freiras guerreiras combate demónios."],
+["n","Arcane","🔮","Animação com combates espetaculares no mundo de League of Legends."],
+["d","Daredevil","😈","Advogado cego de dia, justiceiro de noite."],
+["d","Demolidor: Nascido de Novo","🔥","O regresso do Demolidor contra o Rei do Crime."],
+["d","The Punisher","💀","Frank Castle faz justiça à bala."],
+["d","The Mandalorian","🚀","Um caçador de recompensas atravessa a galáxia."],
+["d","Ahsoka","🗡️","Duelos de sabres de luz no universo Star Wars."],
+["d","O Falcão e o Soldado do Inverno","🦅","Dois heróis da Marvel em ação sem parar."],
+["d","Hawkeye","🏹","O Gavião Arqueiro contra gangues em Nova Iorque."],
+["d","Alien: Earth","👽","Criaturas mortais chegam à Terra."],
+["s","Lioness","🦁","Operações secretas da CIA contra terroristas."],
+["s","SEAL Team","🪖","Missões de uma unidade de elite da Marinha."],
+["s","O Atirador","🔭","Um atirador de elite incriminado tem de se defender."],
+["s","Marshals","⭐","Kayce Dutton, de Yellowstone, junta-se aos US Marshals."],
+["a","See","🏹","Num futuro sem visão, tribos lutam pela sobrevivência."],
+["a","Hijack","✈️","Um avião sequestrado, contado quase em tempo real."],
+["a","Monarch: Legado de Monstros","🦖","Godzilla e outros titãs à solta."]
+].map(a=>({p:a[0],t:a[1],e:a[2],d:a[3]}));
+
+const $=id=>document.getElementById(id);
+const load=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch(e){return f}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let seen=load("vistas",[]), dates=load("datas",{}), on=load("plats",{n:true,d:true,s:true,a:false});
+let spinning=false, winner=null, audio=null;
+const CW=200;
+const endOf=k=>dates[k]||P[k].end;
+const daysLeft=k=>{const [y,m,d]=endOf(k).split("-").map(Number),n=new Date();return Math.round((Date.UTC(y,m-1,d)-Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()))/864e5)};
+const active=k=>on[k]&&daysLeft(k)>=0;
+const pool=()=>S.filter(s=>active(s.p)&&!seen.includes(s.t));
+const rand=a=>a[Math.floor(Math.random()*a.length)];
+
+function card(s){const c=P[s.p].c;return `<div class="card" style="background:linear-gradient(160deg,${c},#05071a)"><i>${s.e}</i><b>${s.t}</b><span>${P[s.p].name}</span></div>`}
+function idle(){
+  const l=pool();const strip=$("strip");
+  strip.innerHTML=l.length?Array.from({length:12},(_,i)=>card(l[i%l.length])).join(""):"";
+  strip.style.transform="translateX(0)";
+}
+function status(){
+  const n=pool().length;
+  $("count").textContent=n?`${n} séries na roleta`:"Sem séries: liga uma plataforma ou recupera as já vistas";
+  $("spin").disabled=!n||spinning;
+  $("showSeen").textContent=`Já vistas (${seen.length})`;
+}
+function platforms(){
+  $("plats").innerHTML=Object.keys(P).map(k=>{const d=daysLeft(k);
+    const msg=d<0?"Data passada: atualiza se renovaste":d===0?"Termina hoje":`${P[k].cancel?"Cancelada, faltam":"Faltam"} ${d} dias`;
+    return `<div class="plat"><button style="background:${P[k].c}" data-p="${k}" aria-pressed="${active(k)}">${P[k].name}</button><label>Até <input type="date" id="date-${k}" data-d="${k}" value="${endOf(k)}"></label><small>${msg}</small></div>`}).join("");
+}
+function refresh(){platforms();status();idle();$("result").hidden=true;winner=null}
+function tick(){
+  if(!audio)return;
+  const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
+  o.type="square";o.frequency.value=750;g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+.04);
+  o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.05);
+}
+function spin(){
+  const l=pool();if(spinning||!l.length)return;
+  try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}
+  spinning=true;$("result").hidden=true;
+  winner=rand(l);
+  const N=60,items=[];let bag=[];
+  for(let i=0;i<N+8;i++){
+    if(!bag.length)bag=[...l].sort(()=>Math.random()-.5);
+    items.push(i===N?winner:bag.pop());
+  }
+  const strip=$("strip");strip.innerHTML=items.map(card).join("");
+  document.querySelectorAll("button,input").forEach(b=>b.disabled=true);
+  const target=N*CW+CW/2-strip.parentElement.clientWidth/2,T=5500;let start=null,last=-1;
+  function frame(now){
+    start??=now;const k=Math.min((now-start)/T,1),x=target*(1-Math.pow(1-k,4));
+    strip.style.transform=`translateX(${-x}px)`;
+    const i=Math.floor((x+strip.parentElement.clientWidth/2)/CW);
+    if(i!==last){last=i;tick()}
+    if(k<1)return requestAnimationFrame(frame);
+    spinning=false;
+    document.querySelectorAll("button,input").forEach(b=>b.disabled=false);
+    status();
+    $("rName").textContent=`${winner.e} ${winner.t}`;
+    $("rInfo").textContent=`Na ${P[winner.p].name}. ${winner.d}`;
+    $("result").hidden=false;
+    $("result").scrollIntoView({behavior:"smooth",block:"nearest"});
+  }
+  requestAnimationFrame(frame);
+}
+function renderSeen(){
+  $("list").innerHTML=seen.length?seen.map((t,i)=>`<div><span>${t}</span><button data-r="${i}">Repor</button></div>`).join(""):"<p>Ainda não marcaste nenhuma.</p>";
+}
+$("spin").onclick=spin;$("again").onclick=spin;
+$("seenBtn").onclick=()=>{if(!winner)return;seen.push(winner.t);save("vistas",seen);renderSeen();refresh()};
+$("showSeen").onclick=()=>{$("list").hidden=!$("list").hidden;renderSeen()};
+$("list").onclick=e=>{const i=e.target.dataset.r;if(i===undefined||spinning)return;seen.splice(+i,1);save("vistas",seen);renderSeen();refresh()};
+$("plats").onclick=e=>{const k=e.target.dataset.p;if(!k||spinning)return;on[k]=!active(k);save("plats",on);refresh()};
+$("plats").onchange=e=>{const k=e.target.dataset.d;if(!k||!e.target.value)return;dates[k]=e.target.value;save("datas",dates);refresh()};
+refresh();
+</script>
+</body></html>
